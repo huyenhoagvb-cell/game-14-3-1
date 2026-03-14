@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thử Thách Hóa Học 12</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .correct {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #16a34a !important;
+        }
+
+        .wrong {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="w-full max-w-2xl px-4 py-8">
+        <!-- Start Screen -->
+        <div id="start-screen" class="glass-card p-8 text-center">
+            <h1 class="text-3xl font-bold text-blue-600 mb-6">Chào mừng đến với Thử Thách Hóa Học!</h1>
+            <p class="text-gray-600 mb-8">Hãy nhập tên của em để bắt đầu cuộc thi nhé.</p>
+            <input type="text" id="student-name" placeholder="Nhập tên của em..." 
+                   class="w-full p-4 border-2 border-blue-200 rounded-xl mb-6 focus:outline-none focus:border-blue-500 text-lg">
+            <button onclick="startGame()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-10 rounded-xl transition-all shadow-lg text-lg w-full sm:w-auto">
+                BẮT ĐẦU NGAY
+            </button>
+            <p class="mt-4 text-xs text-gray-400">Nhạc nền sẽ tự động phát khi bắt đầu</p>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="glass-card p-6 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <span class="text-sm font-semibold text-blue-500 uppercase tracking-wider">Học sinh: </span>
+                    <span id="display-name" class="text-lg font-bold text-gray-800"></span>
+                </div>
+                <div class="text-right">
+                    <span class="text-sm font-semibold text-gray-400">Câu hỏi</span>
+                    <div class="text-xl font-bold text-blue-600"><span id="current-q">1</span>/18</div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-8">
+                <div id="progress" class="bg-blue-600 h-2.5 rounded-full progress-bar" style="width: 5%"></div>
+            </div>
+
+            <div id="question-container">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-8 leading-relaxed"></h2>
+                <div id="options" class="grid grid-cols-1 gap-4">
+                    <!-- Options will be injected here -->
+                </div>
+            </div>
+
+            <div id="feedback" class="mt-8 text-center font-bold text-lg h-8"></div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="glass-card p-8 text-center hidden">
+            <div class="text-6xl mb-6">🏆</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Chúc mừng, <span id="final-name"></span>!</h2>
+            <p class="text-xl text-gray-600 mb-8">Em đã hoàn thành bài thi.</p>
+            
+            <div class="bg-blue-50 rounded-2xl p-6 mb-8">
+                <div class="text-sm text-blue-500 font-semibold uppercase mb-1">Điểm số của em</div>
+                <div class="text-5xl font-black text-blue-600"><span id="score">0</span>/18</div>
+            </div>
+
+            <button onclick="location.reload()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-10 rounded-xl transition-all shadow-lg text-lg">
+                LÀM LẠI BÀI THI
+            </button>
+        </div>
+    </div>
+
+    <!-- Background Music (Simulated/Placeholder) -->
+    <!-- Sử dụng một bản nhạc nhẹ nhàng từ thư viện miễn phí -->
+    <audio id="bg-music" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const questions = [
+            {
+                q: "Xà phòng là các muối sodium hoặc potassium của ...(1).... Khi dùng cùng với nước, xà phòng có tác dụng làm ....(2)... sức căng bề mặt của nước làm cho nước dễ thấm ướt vào vật rắn để loại bỏ các vết bẩn bám trên vật rắn. Nội dung phù hợp điền vào (1), (2) là:",
+                options: ["(1)-acid béo; (2)-tăng", "(1)-acid béo; (2)-giảm", "(1)-amino acid; (2)-tăng", "(1)-amino acid; (2)-giảm"],
+                correct: 1
+            },
+            {
+                q: "Thực hiện phản ứng ester hoá giữa acetic acid với ethanol (xúc tác H2SO4 đặc, 70 – 80°C) thu được ester có tên gọi là:",
+                options: ["methyl acetate", "ethyl acetate", "ethyl formate", "ethyl propionate"],
+                correct: 1
+            },
+            {
+                q: "Chỉ số đường huyết (đóng vai trò quan trọng trong dự báo và điều trị bệnh tiểu đường). Chỉ số này liên quan đến chất nào sau đây có trong máu?",
+                options: ["Saccharose", "Triglyceride", "Glucose", "Uric acid"],
+                correct: 2
+            },
+            {
+                q: "Thuỷ phân hoàn toàn cellulose trong môi trường acid tạo thành glucose. Quá trình thuỷ phân cellulose kèm theo sự phân cắt liên kết nào trong cellulose?",
+                options: ["α-1,4-glycoside", "α-1,6-glycoside", "β-1,4-glycoside", "β-1,2-glycoside"],
+                correct: 2
+            },
+            {
+                q: "Chất nào sau đây là amine bậc hai?",
+                options: ["CH3-CH(NH2)-CH3", "H2N-CH2-CH2-NH2", "CH3-CH2-N(CH3)2", "CH3CH2NHCH3"],
+                correct: 3
+            },
+            {
+                q: "Ở trạng thái rắn, dạng tồn tại chủ yếu của glycine là gì?",
+                options: ["Dạng phân tử (I)", "Dạng ion lưỡng cực (II)", "Dạng cation (III)", "Dạng anion (IV)"],
+                correct: 1
+            },
+            {
+                q: "Loại hợp chất nào sau đây có chứa các liên kết peptide?",
+                options: ["Enzyme", "Cao su thiên nhiên", "Steroid", "Dầu thực vật"],
+                correct: 0
+            },
+            {
+                q: "Chất nào sau đây tác dụng với nitrous acid (HNO2) giải phóng khí nitrogen (N2)?",
+                options: ["C2H5NH2", "(CH3)2NH", "CH3NHCH3", "(CH3)3N"],
+                correct: 0
+            },
+            {
+                q: "Polymer X (được cấu tạo từ chloroprene) dùng để sản xuất loại cao su nào?",
+                options: ["Cao su buna", "Cao su buna-S", "Cao su chloroprene", "Cao su buna-N"],
+                correct: 2
+            },
+            {
+                q: " PVC có số mắt xích trung bình là 1200. Phân tử khối trung bình của loại PVC trên là (M PVC = 62.5):",
+                options: ["75 000", "62 500", "125 000", "82 500"],
+                correct: 0
+            },
+            {
+                q: "Phản ứng monobromo hoá benzene thuộc loại phản ứng nào sau đây?",
+                options: ["Cộng electrophile", "Cộng nucleophile", "Thế electrophile", "Thế gốc tự do"],
+                correct: 2
+            },
+            {
+                q: "Nguyên tử X có cấu hình 1s2 2s2 2p6 3s2. Tính chất hoá học cơ bản của đơn chất X là:",
+                options: ["Kim loại", "Phi kim", "Khí hiếm", "Bán kim"],
+                correct: 0
+            },
+            {
+                q: "Trong mạng tinh thể kim loại của magnesium (Mg), một nguyên tử Mg được bao quanh và tiếp xúc với bao nhiêu nguyên tử Mg khác?",
+                options: ["6", "3", "8", "12"],
+                correct: 3
+            },
+            {
+                q: "Tái chế nhôm từ phế liệu giúp: (1) tiết kiệm năng lượng, (2) giảm khí nhà kính, (3) tăng hiệu quả kinh tế. Nhận định đúng là?",
+                options: ["(1), (2), (4)", "(1), (3), (5)", "(1), (2), (4), (5)", "(2), (3), (4), (5)"],
+                correct: 0
+            },
+            {
+                q: "Linh kiện đồng lẫn Al và Fe. Để loại bỏ Al, Fe mà không làm hỏng đồng, ta dùng dung dịch nào?",
+                options: ["Dung dịch HNO3", "Dung dịch NaOH", "Dung dịch HCl", "Dung dịch H2SO4 đặc"],
+                correct: 2
+            },
+            {
+                q: "Nước sinh hoạt có màu vàng nhạt và mùi chlorine nồng. Cách xử lý hiệu quả nhất là:",
+                options: ["Lọc qua cát thạch anh", "Cho thêm phèn nhôm", "Lọc qua than hoạt tính", "Sục khí oxygen"],
+                correct: 2
+            },
+            {
+                q: "Trong các cation: Fe2+ (-0.44V), H+ (0.00V), Cu2+ (+0.34V), Zn2+ (-0.76V), Al3+ (-1.67V). Cation có tính oxi hoá yếu hơn Fe2+ là:",
+                options: ["H+, Cu2+", "Al3+, Zn2+", "Al3+, H+", "Zn2+, Cu2+"],
+                correct: 1
+            },
+            {
+                q: "Ở điều kiện chuẩn, phản ứng nào sau đây KHÔNG xảy ra?",
+                options: ["2Al + 3Cu2+ → 2Al3+ + 3Cu", "Fe + Zn2+ → Fe2+ + Zn", "Fe + Cu2+ → Fe2+ + Cu", "H2 + Cu2+ → 2H+ + Cu"],
+                correct: 1
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let playerName = "";
+        let canAnswer = true;
+
+        function startGame() {
+            const nameInput = document.getElementById('student-name').value;
+            if (!nameInput.trim()) {
+                alert("Vui lòng nhập tên của em nhé!");
+                return;
+            }
+            playerName = nameInput;
+            document.getElementById('display-name').innerText = playerName;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            
+            // Start music
+            const music = document.getElementById('bg-music');
+            music.volume = 0.3;
+            music.play().catch(e => console.log("Autoplay prevented"));
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const q = questions[currentQuestion];
+            document.getElementById('current-q').innerText = currentQuestion + 1;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress').style.width = ((currentQuestion + 1) / questions.length * 100) + "%";
+            
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+            document.getElementById('feedback').innerText = '';
+
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left p-5 border-2 border-gray-100 rounded-xl hover:border-blue-300 hover:bg-blue-50 font-medium text-gray-700 flex items-start';
+                btn.innerHTML = `
+                    <span class="inline-block w-8 h-8 bg-blue-100 text-blue-600 rounded-lg text-center leading-8 font-bold mr-4 shrink-0">
+                        ${String.fromCharCode(65 + index)}
+                    </span>
+                    <span class="pt-1">${option}</span>
+                `;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btn) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const correctIndex = questions[currentQuestion].correct;
+            const feedback = document.getElementById('feedback');
+            const allBtns = document.querySelectorAll('.option-btn');
+
+            if (selectedIndex === correctIndex) {
+                score++;
+                btn.classList.add('correct');
+                feedback.innerText = "CHÍNH XÁC! 🎉";
+                feedback.className = "mt-8 text-center font-bold text-lg h-8 text-green-600";
+            } else {
+                btn.classList.add('wrong');
+                allBtns[correctIndex].classList.add('correct');
+                feedback.innerText = "TIẾC QUÁ, CHƯA ĐÚNG RỒI! 🧊";
+                feedback.className = "mt-8 text-center font-bold text-lg h-8 text-red-600";
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    loadQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-name').innerText = playerName;
+            document.getElementById('score').innerText = score;
+
+            if (score > 15) {
+                document.getElementById('result-screen').querySelector('.text-6xl').innerText = "🥇";
+            } else if (score > 10) {
+                document.getElementById('result-screen').querySelector('.text-6xl').innerText = "🥈";
+            } else {
+                document.getElementById('result-screen').querySelector('.text-6xl').innerText = "✨";
+            }
+        }
+    </script>
+</body>
+</html>
